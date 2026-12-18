@@ -1,40 +1,79 @@
 # sec-ratios
 
-Fetch SEC EDGAR filings and compute financial ratios with local SQLite caching.
+A lightweight Python library and CLI for fetching SEC EDGAR XBRL filings (`companyfacts`) and computing core financial ratios with local SQLite caching.
+
+## Features
+
+- **Ticker-to-CIK resolution** directly from the official SEC EDGAR directory
+- **Core financial ratios**: Net Margin, Return on Equity (ROE), Debt-to-Equity, and Current Ratio
+- **Built-in SQLite caching** with configurable TTL to respect SEC EDGAR rate limits
+- **Zero paid API keys required** — uses the free public SEC EDGAR API
 
 ## Installation
 
-    pip install -e .
+```bash
+pip install sec-ratios
+```
 
-For development dependencies (pytest and ruff):
+Or install directly from source for development:
 
-    pip install -e ".[dev]"
+```bash
+pip install -e ".[dev]"
+```
 
-## Python API Usage
+## Quick Start
 
-    from sec_ratios import compute_ratios
+### CLI Usage
 
-    ratios = compute_ratios({
-        "revenue": 1000,
-        "net_income": 200,
-        "shareholders_equity": 500,
-        "total_debt": 250,
-        "current_assets": 400,
-        "current_liabilities": 200,
-    })
-    print(ratios)
+SEC EDGAR requires a descriptive `User-Agent` header containing your name and contact email.
 
-## CLI Usage
+```bash
+sec-ratios AAPL --user-agent "YourName you@example.com"
+```
 
-    sec-ratios --revenue 1000 --net-income 200 --equity 500 --debt 250
+Example output:
+
+```json
+{
+  "ticker": "AAPL",
+  "financials": {
+    "revenue": 391035000000.0,
+    "net_income": 93736000000.0,
+    "shareholders_equity": 56950000000.0
+  },
+  "ratios": {
+    "net_margin": 0.2397,
+    "roe": 1.6459,
+    "debt_to_equity": 1.6966,
+    "current_ratio": 0.8673
+  }
+}
+```
+
+### Python API
+
+```python
+from sec_ratios import CacheStore, EdgarClient, compute_ratios
+
+cache = CacheStore(db_path=".sec_ratios_cache.db", ttl_seconds=86400)
+client = EdgarClient(user_agent="YourName you@example.com", cache=cache)
+
+financials = client.fetch_financials("AAPL")
+ratios = compute_ratios(financials)
+print(ratios)
+```
 
 ## Development
 
-Run linting and unit tests:
+```bash
+ruff check src tests
+pytest
+```
 
-    ruff check src tests
-    pytest
+## Contributing
+
+Contributions are welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) and our open `good first issue` tickets.
 
 ## License
 
-MIT
+MIT License — see [LICENSE](LICENSE) for details.
